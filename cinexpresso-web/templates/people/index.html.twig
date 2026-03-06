@@ -1,0 +1,65 @@
+{% extends "base.html.twig" %}
+
+{% block title %}Personnes · Cinexpresso{% endblock %}
+
+{% block body %}
+    <div class="stack people-page">
+        <h1 class="h1">Personnes</h1>
+        <p class="lead">{{ total }} résultat{{ total == 1 ? '' : 's' }}</p>
+
+        {% if errors %}
+            <div class="panel" style="margin-bottom:14px;">
+                <div class="h2">Filtres invalides</div>
+                <ul class="muted" style="margin:0; padding-left:18px;">
+                    {% for field, msg in errors %}
+                        <li><code>{{ field }}</code> — {{ msg }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+
+        {% include "people/_filters.html.twig" %}
+
+        <div class="grid people-grid">
+            {% for person in people %}
+                {% include "people/_card.html.twig" with { person: person } %}
+            {% else %}
+                <div class="panel muted">Aucun résultat.</div>
+            {% endfor %}
+        </div>
+
+        {% if total > perPage %}
+            <div class="pagination panel" style="display:flex; justify-content:space-between; align-items:center;">
+
+                {% set from = ((page - 1) * perPage) + 1 %}
+                {% set to = min(page * perPage, total) %}
+
+
+                <div class="muted">
+                    {{ from }}–{{ to }} sur {{ total }} · Page {{ page }}
+                </div>
+
+                <div style="display:flex; gap:10px;">
+                    {% set prev = page - 1 %}
+                    {% set next = page + 1 %}
+                    {% set hasPrev = page > 1 %}
+                    {% set hasNext = page * perPage < total %}
+
+
+                    {% if hasPrev %}
+                        <a class="btn" href="{{ path_with_query('/people', filters|merge({ locale: locale, page: prev, perPage: perPage })) }}">← Précédent</a>
+
+                    {% else %}
+                        <span class="btn disabled">← Précédent</span>
+                    {% endif %}
+
+                    {% if hasNext %}
+                        <a class="btn" href="{{ path_with_query('/people', filters|merge({locale: locale, page: next})) }}">Suivant →</a>
+                    {% else %}
+                        <span class="btn disabled">Suivant →</span>
+                    {% endif %}
+                </div>
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}

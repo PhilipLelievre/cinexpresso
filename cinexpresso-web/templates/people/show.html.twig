@@ -1,0 +1,155 @@
+{% extends "base.html.twig" %}
+
+{% block title %}{{ person.name }} · Cinexpresso{% endblock %}
+
+{% block body %}
+    <section class="person-page">
+        <div class="person-layout">
+
+            {# LEFT #}
+            <aside class="panel person-left">
+                <div class="person-photo">
+                    <img
+                            src="{{ person.profile_url ?: '/assets/img/profile-placeholder.svg' }}"
+                            alt="{{ person.name }}"
+                            loading="lazy"
+                    >
+                </div>
+
+                <dl class="facts">
+                    {% if not person.deathday %}
+                        <div class="fact">
+                            <dt>Age</dt>
+                            <dd>
+                                {% if person.birthday %}
+                                    {{
+                                    "now"|date('Y') - person.birthday|date('Y')
+                                    - ("now"|date('md') < person.birthday|date('md') ? 1 : 0)
+                                    }}
+                                {% else %}
+                                    <span class="muted">—</span>
+                                {% endif %}
+                            </dd>
+                        </div>
+                    {% endif %}
+
+
+                    <div class="fact">
+                        <dt>Born</dt>
+                        <dd>
+                            {% if person.birthday %}
+                                {{ person.birthday|date("F j, Y") }}
+                            {% else %}
+                                —
+                            {% endif %}
+                            <br>
+                            <span class="muted">{{ person.place_of_birth ?? '—' }}</span>
+                        </dd>
+                    </div>
+
+                    {% if person.deathday %}
+                        <div class="fact">
+                            <dt>Died</dt>
+                            <dd>
+                                {{ person.deathday|date('F j, Y') }}
+                                {% if person.birthday %}
+                                    <div class="muted small">
+                                        (aged {{
+                                        person.deathday|date('Y') - person.birthday|date('Y')
+                                        - (person.deathday|date('md') < person.birthday|date('md') ? 1 : 0)
+                                        }})
+                                    </div>
+                                {% endif %}
+                            </dd>
+                        </div>
+                    {% endif %}
+
+
+                    <div class="fact">
+                        <dt>Known for</dt>
+                        <dd>{{ person.known_for_department ?? '—' }}</dd>
+                    </div>
+
+                    <div class="fact">
+                        <dt>Home Page</dt>
+                        <dd>
+                            {% if person.homepage %}
+                                <a class="link" href="{{ person.homepage }}" target="_blank" rel="noopener noreferrer">
+                                    {{ person.homepage }}
+                                </a>
+                            {% else %}
+                                —
+                            {% endif %}
+                        </dd>
+                    </div>
+
+                    <div class="fact">
+                        <dt>Also known as</dt>
+                        <dd>
+                            {% if person.also_known_as is not empty %}
+                                {{ person.also_known_as|join(', ') }}
+                            {% else %}
+                                —
+                            {% endif %}
+                        </dd>
+                    </div>
+                </dl>
+            </aside>
+
+            {# RIGHT #}
+            <section class="panel person-right">
+                <h1 class="h1">{{ person.name }}</h1>
+
+                {% if person.original_name and person.original_name != person.name %}
+                    <div class="muted">
+                        {{ person.original_name }}
+                    </div>
+                {% endif %}
+
+
+                <div class="person-bio">
+                    {{ person.biography ?? '—' }}
+                </div>
+
+                <section class="person-filmography">
+                    <h2 class="h2">Movies</h2>
+
+                    {% if movies_by_job is empty %}
+                        <div class="muted">—</div>
+                    {% else %}
+                        {% for job, movies in movies_by_job %}
+                            <div class="filmography-job">
+                                <h3 class="h3">{{ job }}</h3>
+
+                                {% if movies is empty %}
+                                    <div class="muted">—</div>
+                                {% else %}
+                                    <div class="grid movie-capsules" style="margin-top:12px;">
+                                        {% for m in movies %}
+                                            <a class="card card--capsule" href="/movies/{{ m.movie_id }}?locale={{ locale }}">
+                                                {% if m.poster_url %}
+                                                    <img class="poster poster--capsule" src="{{ m.poster_url }}" alt="{{ m.title }}">
+                                                {% else %}
+                                                    <div class="poster poster--capsule"></div>
+                                                {% endif %}
+
+                                                <div class="card-body card-body--capsule">
+                                                    <div class="card-title card-title--capsule">{{ m.title }}</div>
+                                                    <div class="muted small small--capsule">
+                                                        {% if m.release_date %}{{ m.release_date|date('Y') }}{% else %}—{% endif %}
+                                                    </div>
+                                                </div>
+                                            </a>
+                                        {% endfor %}
+                                    </div>
+
+                                {% endif %}
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                </section>
+            </section>
+
+        </div>
+    </section>
+{% endblock %}

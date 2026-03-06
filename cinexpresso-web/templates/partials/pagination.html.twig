@@ -1,0 +1,30 @@
+{% set q = query|default({}) %}
+
+{% macro qs(params) %}
+    {# build query string without null/empty #}
+    {% set out = [] %}
+    {% for k,v in params %}
+        {% if v is not null and v is not same as('') %}
+            {% set out = out|merge([k ~ '=' ~ v|url_encode]) %}
+        {% endif %}
+    {% endfor %}
+    {{ out|join('&') }}
+{% endmacro %}
+
+{% import _self as u %}
+
+{% if pages > 1 %}
+    <nav class="pagination" aria-label="Pagination">
+        <a class="pagination__btn {{ page <= 1 ? 'is-disabled' : '' }}"
+           href="{{ page <= 1 ? '#' : (basePath ~ '?' ~ u.qs(q|merge({page: page-1}))) }}"
+           aria-disabled="{{ page <= 1 ? 'true' : 'false' }}">←</a>
+
+        <div class="pagination__meta">
+            Page <strong>{{ page }}</strong> / {{ pages }}
+        </div>
+
+        <a class="pagination__btn {{ page >= pages ? 'is-disabled' : '' }}"
+           href="{{ page >= pages ? '#' : (basePath ~ '?' ~ u.qs(q|merge({page: page+1}))) }}"
+           aria-disabled="{{ page >= pages ? 'true' : 'false' }}">→</a>
+    </nav>
+{% endif %}

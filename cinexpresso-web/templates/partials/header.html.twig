@@ -1,0 +1,32 @@
+<header class="site-header">
+    <div class="container header-inner">
+        <a class="brand" href="/">
+            <span class="brand-mark" aria-hidden="true">◎</span>
+            <span class="brand-text">Cinexpresso</span>
+        </a>
+
+        <nav class="nav" aria-label="Navigation principale">
+            <a class="nav-link" href="/movies">Films</a>
+            <a class="nav-link" href="/people">Personnes</a>
+            <a class="nav-link" href="/genres">Genres</a>
+        </nav>
+
+        <form class="search" action="/movies" method="get" role="search">
+            <input type="hidden" name="locale" value="{{ locale|default('en-US') }}">
+            <input
+                    class="search-input"
+                    name="q"
+                    type="search"
+                    placeholder="Rechercher un film, une personne…"
+                    autocomplete="off"
+                    spellcheck="false"
+            >
+            <button class="search-btn" type="submit" aria-label="Rechercher">↵</button>
+        </form>
+
+        <button class="icon-btn" type="button" data-theme-toggle aria-label="Basculer le thème">
+            <span class="icon-btn-dot" aria-hidden="true"></span>
+            <span class="sr-only">Toggle thème</span>
+        </button>
+    </div>
+</header>

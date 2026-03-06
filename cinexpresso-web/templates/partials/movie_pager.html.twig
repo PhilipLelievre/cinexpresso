@@ -1,0 +1,33 @@
+{% set pages = [
+    { key: 'cover', label: 'Cover', url: '/movies/' ~ movieId },
+    { key: 'notes', label: 'Notes', url: '/movies/' ~ movieId ~ '/notes' },
+    { key: 'media', label: 'Media', url: '/movies/' ~ movieId ~ '/media' },
+] %}
+
+<nav class="pager" aria-label="Navigation du livre">
+    {% set idx = 0 %}
+    {% for p in pages %}{% if p.key == active %}{% set idx = loop.index0 %}{% endif %}{% endfor %}
+
+    <a class="pager-btn {{ idx == 0 ? 'is-disabled' : '' }}"
+       href="{{ idx == 0 ? '#' : pages[idx-1].url }}"
+       aria-disabled="{{ idx == 0 ? 'true' : 'false' }}">
+        ← {{ idx == 0 ? '' : pages[idx-1].label }}
+    </a>
+
+    <div class="pager-tabs" role="tablist" aria-label="Chapitres">
+        {% for p in pages %}
+            <a class="pager-tab {{ p.key == active ? 'is-active' : '' }}"
+               href="{{ p.url }}"
+               role="tab"
+               aria-selected="{{ p.key == active ? 'true' : 'false' }}">
+                {{ p.label }}
+            </a>
+        {% endfor %}
+    </div>
+
+    <a class="pager-btn {{ idx == (pages|length - 1) ? 'is-disabled' : '' }}"
+       href="{{ idx == (pages|length - 1) ? '#' : pages[idx+1].url }}"
+       aria-disabled="{{ idx == (pages|length - 1) ? 'true' : 'false' }}">
+        {{ idx == (pages|length - 1) ? '' : pages[idx+1].label }} →
+    </a>
+</nav>

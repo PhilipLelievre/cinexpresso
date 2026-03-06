@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="fr" data-theme="dark">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Cinexpresso{% endblock %}</title>
+
+    <link rel="stylesheet" href="/assets/css/app.css">
+    <script defer src="/assets/js/theme.js"></script>
+</head>
+
+<body>
+{% include 'partials/header.html.twig' %}
+
+<main class="container">
+    {% block body %}{% endblock %}
+</main>
+
+<footer class="footer container">
+    <div class="muted">Cinexpresso · local</div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,36 @@
+<a href="/people/{{ person.person_id }}" class="card person-card">
+    {% set img = tmdb_profile(person.profile_path) %}
+    <img
+            src="{{ person.profile_path
+            ? tmdb_profile(person.profile_path, 185)
+            : '/assets/img/profile-placeholder.svg'
+            }}"
+            alt="{{ person.name }}"
+            class="person-photo"
+            loading="lazy"
+    />
+
+
+
+    <div class="card-body">
+        <div class="h3">{{ person.name }}</div>
+
+        <div class="muted">
+            {{ person.known_for }}
+            · {{ person.movie_count }} film{{ person.movie_count > 1 ? 's' : '' }}
+        </div>
+
+        {% if person.top_movies is not empty %}
+            <div class="chips">
+                {% set total = person.top_movies_total ?? (person.top_movies|length) %}
+                {% set extra = total - (person.top_movies|length) %}
+                {% for m in person.top_movies %}
+                    <span class="chip">{{ m.title }}</span>
+                {% endfor %}
+                {% if extra > 0 %}
+                    <span class="chip">+{{ extra }}</span>
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+</a>

@@ -1,0 +1,26 @@
+{% extends "base.html.twig" %}
+{% block title %}UI Sandbox · Cinexpresso{% endblock %}
+
+{% block body %}
+    <section class="stack">
+        <h1 class="h1">UI Sandbox</h1>
+        <p class="lead">On règle ici le look global : largeur, typo, nav, boutons, cards.</p>
+
+        <div class="grid">
+            {% for i in 1..10 %}
+                <article class="card">
+                    <div class="poster"></div>
+                    <div class="card-body">
+                        <div class="card-title">Film {{ i }}</div>
+                        <div class="muted">2025 · Thriller · 2h03</div>
+                        <div class="chips">
+                            <span class="chip">HD</span>
+                            <span class="chip">VF</span>
+                            <span class="chip chip-accent">Top</span>
+                        </div>
+                    </div>
+                </article>
+            {% endfor %}
+        </div>
+    </section>
+{% endblock %}
