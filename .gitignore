@@ -8,13 +8,14 @@
 # =========================
 .env
 .env.local
-.env.*.local
+.env.*
 
 # =========================
 # Logs
 # =========================
 *.log
 logs/
+storage/logs/
 
 # =========================
 # Java / Maven
@@ -46,3 +47,14 @@ logs/
 # =========================
 tmp/
 cache/
+
+# =========================
+# Database local dumps
+# =========================
+*.dump
+*.sql.backup
+
+# =========================
+# CLI local / temporaire
+# =========================
+/cinexpresso-backend/cinexpresso-importer/src/main/java/ca/cinexpresso/importer/cli/InitialPreload.java
