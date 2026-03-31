@@ -5,80 +5,53 @@ namespace Cinexpresso\Web\Repository;
 
 use Cinexpresso\Web\Database;
 use Cinexpresso\Web\Tmdb\TmdbImage;
+use Cinexpresso\Web\Http\PeopleSearch;
 use PDO;
 
+/**
+ * PeopleRepository : Repository responsable de l'accès aux données des personnes.
+ * Cette classe encapsule les requêtes SQL liées aux fiches personnes
+ *
+ * Responsabilités principales :
+ * - recherche paginée de personnes
+ * - comptage des résultats pour pagination
+ * - récupération des informations détaillées d'une personne
+ * - récupération de la filmographie groupée par rôle
+ */
 final class PeopleRepository
 {
     private PDO $pdo;
 
+    // Initialise le repository avec la connexion PDO partagée.
     public function __construct()
     {
         $this->pdo = Database::pdo();
     }
 
-    public function searchPeople(array $filters, string $locale): array
+    /**
+     * Exécute une recherche paginée de personnes selon les critères fournis.
+     *
+     * La méthode :
+     * - construit les filtres SQL à partir de PeopleSearch
+     * - applique le tri et la pagination
+     * - récupère les films principaux associés à chaque personne
+     *
+     * @return array<int, array<string,mixed>>
+     */
+    public function search(PeopleSearch $s, string $locale): array
     {
-        $page    = max(1, (int)($filters['page'] ?? 1));
-        $perPage = max(1, min(96, (int)($filters['perPage'] ?? 24)));
-        $offset  = ($page - 1) * $perPage;
+        $perPage = $s->perPage;
+        $offset  = $s->offset();
 
-        $where = [];
-        $bind  = [];
+        // Construit dynamiquement les clauses WHERE et les paramètres bindés.
+        [$whereSql, $bind, $role] = $this->buildSearchParts($s);
 
-        // q (name)
-        $q = trim((string)($filters['q'] ?? ''));
-        if ($q !== '') {
-            $where[] = "p.name LIKE :q";
-            $bind[':q'] = '%' . $q . '%';
-        }
+        // Détermine le tri SQL à appliquer selon les paramètres de recherche.
+        [$orderBy, $orderDir] = $this->orderBySql($s->sort, $s->dir);
 
-        // role
-        $role = (string)($filters['role'] ?? '');
-        if ($role !== '') {
-            switch ($role) {
-                case 'actor':
-                    $where[] = "p.person_id IN (SELECT DISTINCT mc.person_id FROM Movie_Casts mc)";
-                    break;
-
-                case 'crew':
-                    $where[] = "p.person_id IN (SELECT DISTINCT mcr.person_id FROM Movie_Crews mcr)";
-                    break;
-
-                case 'director':
-                case 'writer':
-                case 'composer':
-                    $bind[':job_name'] = $this->roleToJobName($role);
-                    $where[] = <<<SQL
-p.person_id IN (
-  SELECT DISTINCT mcr.person_id
-  FROM Movie_Crews mcr
-  JOIN Jobs j ON j.job_id = mcr.job_id
-  WHERE j.name = :job_name
-)
-SQL;
-                    break;
-            }
-        }
-
-        $whereSql = $where ? ('WHERE ' . implode(' AND ', $where)) : '';
-
-        // ORDER BY (whitelist)
-        [$orderBy, $orderDir] = $this->orderBySql(
-            (string)($filters['sort'] ?? 'name'),
-            (string)($filters['dir'] ?? 'asc')
-        );
-
-        // TOTAL
-        $sqlTotal = "SELECT COUNT(*) FROM Peoples p $whereSql";
-        $st = $this->pdo->prepare($sqlTotal);
-        foreach ($bind as $k => $v) $st->bindValue($k, $v);
-        $st->execute();
-        $total = (int)$st->fetchColumn();
-
-        // movie_count JOIN (selon role)
+        // Jointure spécialisée permettant de compter les films associés à chaque personne selon le rôle sélectionné
         $movieCountJoin = $this->movieCountJoinSql($role);
 
-        // LIST
         $sqlList = <<<SQL
 SELECT
   p.person_id,
@@ -121,37 +94,112 @@ ORDER BY $orderBy $orderDir
 LIMIT :limit OFFSET :offset
 SQL;
 
-
         $st = $this->pdo->prepare($sqlList);
-        foreach ($bind as $k => $v) $st->bindValue($k, $v);
+
+        foreach ($bind as $k => $v) {
+            $st->bindValue($k, $v);
+        }
+
         $st->bindValue(':limit', $perPage, PDO::PARAM_INT);
         $st->bindValue(':offset', $offset, PDO::PARAM_INT);
+
         $st->execute();
 
         $people = $st->fetchAll(PDO::FETCH_ASSOC) ?: [];
+
         $personIds = array_map(static fn($r) => (int)$r['person_id'], $people);
-        $topMoviesMap = $personIds ? $this->fetchTopMoviesForPeople($personIds, $locale, $role !== '' ? $role : null) : [];
+
+        // Récupère un sous-ensemble des films principaux pour enrichir les cartes personnes dans la page de résultats
+        $topMoviesMap = $personIds
+            ? $this->fetchTopMoviesForPeople($personIds, $locale, $role !== '' ? $role : null)
+            : [];
 
         foreach ($people as &$row) {
             $pid = (int)$row['person_id'];
-
             $row['top_movies'] = $topMoviesMap[$pid]['top'] ?? [];
             $row['top_movies_total'] = $topMoviesMap[$pid]['total'] ?? count($row['top_movies']);
         }
         unset($row);
 
-
-
-        return [
-            'people'  => $people,
-            'total'   => $total,
-            'page'    => $page,
-            'perPage' => $perPage,
-            'filters' => $filters,
-        ];
+        return $people;
     }
 
+    /**
+     * Retourne le nombre total de personnes correspondant aux critères de recherche (utilisé pour la pagination).
+     */
+    public function count(PeopleSearch $s, string $locale): int
+    {
+        [$whereSql, $bind] = $this->buildSearchParts($s);
 
+        $sqlTotal = "SELECT COUNT(*) FROM Peoples p $whereSql";
+        $st = $this->pdo->prepare($sqlTotal);
+
+        foreach ($bind as $k => $v) {
+            $st->bindValue($k, $v);
+        }
+
+        $st->execute();
+        return (int)$st->fetchColumn();
+    }
+
+    /**
+     * Construit les fragments SQL nécessaires à la recherche.
+     *
+     * Retourne :
+     * - la clause WHERE
+     * - les paramètres à binder
+     * - le rôle normalisé
+     */
+    private function buildSearchParts(PeopleSearch $s): array
+    {
+        $where = [];
+        $bind  = [];
+
+        if ($s->q !== '') {
+            $where[] = "p.name LIKE :q";
+            $bind[':q'] = '%' . $s->q . '%';
+        }
+
+        // Filtre selon le type principal de participation dans les films
+        $role = $s->role ?? '';
+        if ($role !== '') {
+            switch ($role) {
+                case 'actor':
+                    $where[] = "p.person_id IN (SELECT DISTINCT mc.person_id FROM Movie_Casts mc)";
+                    break;
+
+                case 'crew':
+                    $where[] = "p.person_id IN (SELECT DISTINCT mcr.person_id FROM Movie_Crews mcr)";
+                    break;
+
+                case 'director':
+                case 'writer':
+                case 'composer':
+                    $bind[':job_name'] = $this->roleToJobName($role);
+                    $where[] = <<<SQL
+p.person_id IN (
+  SELECT DISTINCT mcr.person_id
+  FROM Movie_Crews mcr
+  JOIN Jobs j ON j.job_id = mcr.job_id
+  WHERE j.name = :job_name
+)
+SQL;
+                    break;
+            }
+        }
+
+        $whereSql = $where ? ('WHERE ' . implode(' AND ', $where)) : '';
+
+        return [$whereSql, $bind, $role];
+    }
+
+    /**
+     * Convertit un rôle applicatif en intitulé de job SQL.
+     *
+     * Exemple :
+     * - director -> Director
+     * - writer   -> Writer
+     */
     private function roleToJobName(string $role): string
     {
         return match ($role) {
@@ -162,6 +210,11 @@ SQL;
         };
     }
 
+    /**
+     * Retourne le champ SQL et la direction de tri à utiliser.
+     * Certains tris utilisent un alias calculé dans le SELECT
+     * (ex. movie_count).
+     */
     private function orderBySql(string $sort, string $dir): array
     {
         $dir = (strtolower($dir) === 'desc') ? 'DESC' : 'ASC';
@@ -172,6 +225,15 @@ SQL;
         };
     }
 
+    /**
+     * Construit la jointure SQL permettant de compter les films associés à une personne selon le rôle demandé.
+     *
+     * Le comptage varie selon qu'on filtre :
+     * - le cast
+     * - le crew
+     * - un job précis
+     * - ou l'ensemble des crédits
+     */
     private function movieCountJoinSql(?string $role): string
     {
         return match ($role) {
@@ -215,6 +277,16 @@ SQL
         };
     }
 
+    /**
+     * Récupère les principaux films associés à un ensemble de personnes.
+     * Cette méthode est utilisée pour enrichir les cartes de résultats avec quelques titres
+     * représentatifs de leur filmographie.
+     *
+     * Le comportement varie selon le rôle sélectionné :
+     * - actor
+     * - crew
+     * - director / writer / composer / etc
+     */
     private function fetchTopMoviesForPeople(array $personIds, string $locale, ?string $role): array
     {
         $personIds = array_values(array_map('intval', $personIds));
@@ -223,6 +295,7 @@ SQL
         $in = implode(',', array_fill(0, count($personIds), '?'));
         $needsJob = in_array($role, ['director','writer','composer'], true);
 
+        // Construit dynamiquement la sous-requête associant personnes et films selon le rôle filtré
         if ($role === 'actor') {
             $personMovieSql = "SELECT DISTINCT mc.person_id, mc.movie_id FROM Movie_Casts mc WHERE mc.person_id IN ($in)";
         } elseif ($role === 'crew') {
@@ -274,6 +347,7 @@ SQL;
         $i = 1;
 
         // Bind personIds autant de fois que "?" apparaît dans personMovieSql
+        // Lie les identifiants de personnes à tous les placeholders nécessaires
         $numPidPlaceholders = substr_count($personMovieSql, '?');
         $times = (int)($numPidPlaceholders / max(1, count($personIds)));
 
@@ -294,6 +368,7 @@ SQL;
         $st->execute();
         $rows = $st->fetchAll(PDO::FETCH_ASSOC) ?: [];
 
+        // Regroupe les films par personne et conserve seulement les 5 premiers
         $out = [];
         foreach ($rows as $r) {
             $pid = (int)$r['person_id'];
@@ -316,28 +391,12 @@ SQL;
         return $out;
     }
 
-    public function show(int $personId, array $query): string
-    {
-        $locale = $this->sanitizeLocale($query['locale'] ?? 'en-US');
-
-        return $this->twig->render('people/show.html.twig', [
-            'locale' => $locale,
-            'person' => [
-                'person_id' => $personId,
-                'name' => 'TODO',
-                'original_name' => null,
-                'profile_url' => null,
-                'biography' => null,
-                'birthday' => null,
-                'deathday' => null,
-                'place_of_birth' => null,
-                'known_for_department' => null,
-                'homepage' => null,
-                'also_known_as' => [],
-            ],
-            'movies_by_job' => [],
-        ]);
-    }
+    /**
+     * Récupère les informations principales d'une personne.
+     *
+     * Retourne les champs actuellement disponibles en base ainsi que certaines clés supplémentaires prévues
+     * pour l'intégration Twig, même si elles ne sont pas encore alimentées par le schéma courant.
+     */
     public function getPerson(int $personId, string $locale): ?array
     {
         $sql = <<<SQL
@@ -373,18 +432,30 @@ SQL;
         $row['homepage'] = null;
         $row['also_known_as'] = [];
 
-        // Normalisation légère (optionnel mais pratique)
+        // Normalisation légère (optionnel mais pratique) pour simplifier l'utilisation côté Twig
         $row['birthday'] = $row['birthday'] ?: null;
         $row['deathday'] = $row['deathday'] ?: null;
         $row['biography'] = $row['biography'] ?: null;
         $row['original_name'] = $row['original_name'] ?: null;
-        $row['profile_url'] = TmdbImage::profile($row['profile_path']);
+        $row['profile_url'] = TmdbImage::poster(is_string($row['profile_path']) ? $row['profile_path'] : null,
+            'original');
+            //TmdbImage::profile($row['profile_path']);
 
         return $row;
     }
+
+    /**
+     * Récupère la filmographie d'une personne, groupée par rôle.
+     *
+     * Les films sont séparés entre :
+     * - participation comme acteur
+     * - crédits techniques regroupés par job (Director, Writer, etc.)
+     *
+     * Le résultat est organisé pour être exploité directement dans la page détail personne.
+     */
     public function getMoviesByJob(int $personId, string $locale): array
     {
-        // 1) Actor (casts)
+        // 1) Filmographie comme acteur
         $sqlActor = <<<SQL
 SELECT
   m.movie_id,
@@ -411,7 +482,7 @@ SQL;
 
         $actorRows = $st->fetchAll(PDO::FETCH_ASSOC) ?: [];
 
-// Normaliser comme crew (clé poster_path garantie)
+        // Normaliser comme crew (clé poster_path garantie)
         $actor = [];
         foreach ($actorRows as $r) {
             $actor[] = [
@@ -452,7 +523,7 @@ SQL;
         $st->execute();
         $crewRows = $st->fetchAll(PDO::FETCH_ASSOC) ?: [];
 
-        // 3) Grouper
+        // 3) Regroupement des résultats par rôle / job
         $out = [];
 
         if ($actor) {
@@ -479,6 +550,8 @@ SQL;
 
         // Option: mettre en avant certains jobs si présents
         $priority = ['Actor', 'Director', 'Writer', 'Producer', 'Executive Producer', 'Composer'];
+
+        // Met en avant certains rôles clés dans l'ordre d'affichage
         uksort($out, static function ($a, $b) use ($priority) {
             $ia = array_search($a, $priority, true);
             $ib = array_search($b, $priority, true);
@@ -492,6 +565,9 @@ SQL;
     }
 
     /**
+     * Supprime les doublons d'une liste de films et hydrate les URLs d'affiche.
+     * Cette étape garantit une structure propre pour l'affichage Twig
+     *
      * @param array<int,array<string,mixed>> $movies
      * @return array<int,array<string,mixed>>
      */
@@ -520,6 +596,5 @@ SQL;
 
         return $out;
     }
-
 
 }

@@ -19,7 +19,9 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 // TmdbClient : Client HTTP pour interagir avec l’API REST de The Movie Database (TMDB).
 //
@@ -79,27 +81,11 @@ public class TmdbClient {
 
         String lang = (language == null || language.isBlank()) ? "en-US" : language;
 
-        String url = baseUrl +
-                "/movie/" + tmdbId +
-                "?api_key=" + URLEncoder.encode(apiKey, StandardCharsets.UTF_8) +
-                "&language=" + URLEncoder.encode(lang, StandardCharsets.UTF_8) +
-                "&append_to_response=videos";
+        Map<String, String> params = new HashMap<>();
+        params.put("language", lang);
+        params.put("append_to_response", "videos");
 
-        HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(url))
-                .GET()
-                .header("Accept", "application/json")
-                .build();
-
-        HttpResponse<String> response =
-                httpClient.send(request, HttpResponse.BodyHandlers.ofString());
-
-        if (response.statusCode() != 200) {
-            throw new IOException("TMDb returned status " + response.statusCode() +
-                    " for URL: " + url + "\nBody: " + response.body());
-        }
-
-        return mapper.readValue(response.body(), TmdbMovieDto.class);
+        return get("/movie/" + tmdbId, params, TmdbMovieDto.class);
     }
 
 	// ------------------------------------------------------------
@@ -113,30 +99,7 @@ public class TmdbClient {
     public List<TmdbCountryDto> fetchConfigurationCountries()
             throws IOException, InterruptedException {
 
-        String url = baseUrl +
-                "/configuration/countries" +
-                "?api_key=" + URLEncoder.encode(apiKey, StandardCharsets.UTF_8);
-
-        HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(url))
-                .GET()
-                .header("Accept", "application/json")
-                .build();
-
-        HttpResponse<String> response =
-                httpClient.send(request, HttpResponse.BodyHandlers.ofString());
-
-        if (response.statusCode() != 200) {
-            throw new IOException(
-                    "TMDb returned " + response.statusCode() +
-                    " for /configuration/countries\n" + response.body()
-            );
-        }
-
-        return mapper.readValue(
-                response.body(),
-                mapper.getTypeFactory().constructCollectionType(List.class, TmdbCountryDto.class)
-        );
+        return getList("/configuration/countries", TmdbCountryDto.class);
     }
     
 	// ------------------------------------------------------------
@@ -150,30 +113,7 @@ public class TmdbClient {
     public List<TmdbLanguageDto> fetchConfigurationLanguages()
             throws IOException, InterruptedException {
 
-        String url = baseUrl +
-                "/configuration/languages" +
-                "?api_key=" + URLEncoder.encode(apiKey, StandardCharsets.UTF_8);
-
-        HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(url))
-                .GET()
-                .header("Accept", "application/json")
-                .build();
-
-        HttpResponse<String> response =
-                httpClient.send(request, HttpResponse.BodyHandlers.ofString());
-
-        if (response.statusCode() != 200) {
-            throw new IOException(
-                    "TMDb returned " + response.statusCode() +
-                    " for /configuration/languages\n" + response.body()
-            );
-        }
-
-        return mapper.readValue(
-                response.body(),
-                mapper.getTypeFactory().constructCollectionType(List.class, TmdbLanguageDto.class)
-        );
+        return getList("/configuration/languages", TmdbLanguageDto.class);
     }
     
 	// ------------------------------------------------------------
@@ -188,30 +128,10 @@ public class TmdbClient {
 
         String lang = (language == null || language.isBlank()) ? "en-US" : language;
 
-        String url = baseUrl +
-                "/genre/movie/list" +
-                "?api_key=" + URLEncoder.encode(apiKey, StandardCharsets.UTF_8) +
-                "&language=" + URLEncoder.encode(lang, StandardCharsets.UTF_8);
+        Map<String, String> params = new HashMap<>();
+        params.put("language", lang);
 
-        HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(url))
-                .GET()
-                .header("Accept", "application/json")
-                .build();
-
-        HttpResponse<String> response =
-                httpClient.send(request, HttpResponse.BodyHandlers.ofString());
-
-        if (response.statusCode() != 200) {
-            throw new IOException(
-                    "TMDb returned " + response.statusCode() +
-                    " for /genre/movie/list\n" + response.body()
-            );
-        }
-
-        TmdbGenreListDto wrapper =
-                mapper.readValue(response.body(), TmdbGenreListDto.class);
-
+        TmdbGenreListDto wrapper = get("/genre/movie/list", params, TmdbGenreListDto.class);
         return wrapper.getGenres();
     }
     
@@ -225,27 +145,9 @@ public class TmdbClient {
     public TmdbCreditsResponse fetchCredits(int tmdbMovieId)
             throws IOException, InterruptedException {
 
-        String url = baseUrl +
-                "/movie/" + tmdbMovieId + "/credits" +
-                "?api_key=" + URLEncoder.encode(apiKey, StandardCharsets.UTF_8);
-
-        HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(url))
-                .GET()
-                .header("Accept", "application/json")
-                .build();
-
-        HttpResponse<String> response =
-                httpClient.send(request, HttpResponse.BodyHandlers.ofString());
-
-        if (response.statusCode() != 200) {
-            throw new IOException("TMDb returned status " + response.statusCode() +
-                    " for URL: " + url + "\nBody: " + response.body());
-        }
-
-        return mapper.readValue(response.body(), TmdbCreditsResponse.class);
+        return get("/movie/" + tmdbMovieId + "/credits", null, TmdbCreditsResponse.class);
     }
-
+    
 	// ------------------------------------------------------------
     // Fetch Person (by ID) : réponse encapsulée dans un dto TmdbPersonDetailsDto.
     // Endpoint : GET /person/{id}
@@ -304,13 +206,98 @@ public class TmdbClient {
         int p = (page <= 0) ? 1 : page;
         String lang = (language == null || language.isBlank()) ? "en-US" : language;
 
-        // Region Optionnelle
+        Map<String, String> params = new HashMap<>();
+        params.put("page", String.valueOf(p));
+        params.put("language", lang);
+        params.put("region", region);
+
+        return get("/movie/popular", params, TmdbPopularPageDto.class);
+    }
+    
+    public TmdbPopularPageDto getPopularMovies(int page, String language)
+            throws IOException, InterruptedException {
+        return this.getPopularMovies(page, language, null);
+    }
+    
+    // ------------------------------------------------------------
+    // Discover Movies : Récupère une page de films via l’endpoint Discover TMDB avec tri et filtres configurables.
+    // 
+    // Endpoint : GET /discover/movie
+    // Exemple :
+    // 	- sort_by=vote_count.desc  -> films les plus votés
+    //	- sort_by=popularity.desc  -> films tendance
+    //
+    // Utilisé principalement pour les imports batch basés sur des critères personnalisés plutôt que sur les 
+    // listes prédéfinies TMDB (popular, top rated).
+    // ------------------------------------------------------------
+    public TmdbPopularPageDto discoverMovies(int page, String locale, String sortBy)
+            throws IOException, InterruptedException {
+
+        int p = (page <= 0) ? 1 : page;
+        String lang = (locale == null || locale.isBlank()) ? "en-US" : locale;
+
+        Map<String, String> params = new HashMap<>();
+        params.put("page", String.valueOf(p));
+        params.put("language", lang);
+        params.put("sort_by", sortBy);
+
+        return get("/discover/movie", params, TmdbPopularPageDto.class);
+    }
+    
+	
+    // ------------------------------------------------------------
+    // Get : Helper qui exécute une requête GET sur un endpoint TMDB et désérialise 
+    //		 la réponse JSON vers le type demandé.
+ 	// ------------------------------------------------------------
+    private <T> T get(String path, Map<String, String> params, Class<T> responseType)
+            throws IOException, InterruptedException {
+
+        StringBuilder url = new StringBuilder(baseUrl)
+                .append(path)
+                .append("?api_key=")
+                .append(URLEncoder.encode(apiKey, StandardCharsets.UTF_8));
+
+        if (params != null) {
+            for (Map.Entry<String, String> e : params.entrySet()) {
+                String value = e.getValue();
+                if (value == null || value.isBlank()) continue;
+
+                url.append("&")
+                   .append(URLEncoder.encode(e.getKey(), StandardCharsets.UTF_8))
+                   .append("=")
+                   .append(URLEncoder.encode(value, StandardCharsets.UTF_8));
+            }
+        }
+
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(url.toString()))
+                .GET()
+                .header("Accept", "application/json")
+                .build();
+
+        HttpResponse<String> response =
+                httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+
+        if (response.statusCode() != 200) {
+            throw new IOException(
+                    "TMDb returned status " + response.statusCode() +
+                    " for URL: " + url + "\nBody: " + response.body()
+            );
+        }
+
+        return mapper.readValue(response.body(), responseType);
+    }
+    
+    // ------------------------------------------------------------
+    // Get List : Helper qui exécute une requête GET sur un endpoint TMDB retournant 
+    //			  directement un tableau JSON, puis le mappe vers une liste typée.
+    // ------------------------------------------------------------
+    private <T> List<T> getList(String path, Class<T> elementType)
+            throws IOException, InterruptedException {
+
         String url = baseUrl +
-                "/movie/popular" +
-                "?api_key=" + URLEncoder.encode(apiKey, StandardCharsets.UTF_8) +
-                "&language=" + URLEncoder.encode(lang, StandardCharsets.UTF_8) +
-                (region != null && !region.isBlank() ? "&region=" + URLEncoder.encode(region, StandardCharsets.UTF_8) : "") +
-                "&page=" + p;
+                path +
+                "?api_key=" + URLEncoder.encode(apiKey, StandardCharsets.UTF_8);
 
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(url))
@@ -322,15 +309,16 @@ public class TmdbClient {
                 httpClient.send(request, HttpResponse.BodyHandlers.ofString());
 
         if (response.statusCode() != 200) {
-            throw new IOException("TMDb returned status " + response.statusCode() +
-                    " for URL: " + url + "\nBody: " + response.body());
+            throw new IOException(
+                    "TMDb returned status " + response.statusCode() +
+                    " for URL: " + url + "\nBody: " + response.body()
+            );
         }
 
-        return mapper.readValue(response.body(), TmdbPopularPageDto.class);
-    }
-    
-    public TmdbPopularPageDto getPopularMovies(int page, String language) throws IOException, InterruptedException {
-    	return this.getPopularMovies(page, language, null);
+        return mapper.readValue(
+                response.body(),
+                mapper.getTypeFactory().constructCollectionType(List.class, elementType)
+        );
     }
 
 }

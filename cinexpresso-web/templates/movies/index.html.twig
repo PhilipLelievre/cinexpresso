@@ -1,12 +1,23 @@
+{# ------------------------------------------------------------
+   Page de recherche et de navigation des films
+   Affiche :
+   - Le résumé des résultats
+   - Les filtres simples et avancés
+   - La liste paginée des films
+------------------------------------------------------------- #}
+
 {% extends "base.html.twig" %}
 
 {% block title %}Films · Cinexpresso{% endblock %}
 
 {% block body %}
     <div class="stack movies-page">
+
+        {# En-tête de la page et nombre total de résultats #}
         <h1 class="h1">Films</h1>
         <p class="lead">{{ total }} résultat{{ total == 1 ? '' : 's' }}</p>
 
+        {# Affichage des erreurs de validation des filtres #}
         {% if errors %}
             <div class="panel" style="margin-bottom:14px;">
                 <div class="h2">Filtres invalides</div>
@@ -18,9 +29,12 @@
             </div>
         {% endif %}
 
+        {# Formulaire principal de recherche et filtrage #}
         <form method="get" action="/movies" class="movies-filters panel">
             <input type="hidden" name="locale" value="{{ locale }}">
+            <input type="hidden" name="page" value="1">
 
+            {# Barre de filtres rapides : recherche, tri, pagination #}
             <div class="movies-filters__top">
                 <input class="movies-filters__q"
                        type="text"
@@ -30,20 +44,20 @@
 
                 <select class="movies-filters__select" name="sort">
                     <option value="release_date" {{ search.sort == 'release_date' ? 'selected' }}>Date</option>
-                    <option value="title"        {{ search.sort == 'title' ? 'selected' }}>Titre</option>
-                    <option value="runtime"      {{ search.sort == 'runtime' ? 'selected' }}>Durée</option>
-                    <option value="revenue"      {{ search.sort == 'revenue' ? 'selected' }}>Revenu</option>
-                    <option value="budget"       {{ search.sort == 'budget' ? 'selected' }}>Budget</option>
+                    <option value="title" {{ search.sort == 'title' ? 'selected' }}>Titre</option>
+                    <option value="runtime" {{ search.sort == 'runtime' ? 'selected' }}>Durée</option>
+                    <option value="revenue" {{ search.sort == 'revenue' ? 'selected' }}>Revenu</option>
+                    <option value="budget" {{ search.sort == 'budget' ? 'selected' }}>Budget</option>
                 </select>
 
                 <select class="movies-filters__select" name="dir">
                     <option value="desc" {{ search.dir == 'desc' ? 'selected' }}>Desc</option>
-                    <option value="asc"  {{ search.dir == 'asc' ? 'selected' }}>Asc</option>
+                    <option value="asc" {{ search.dir == 'asc' ? 'selected' }}>Asc</option>
                 </select>
 
-                <select class="movies-filters__select" name="pageSize">
+                <select class="movies-filters__select" name="perPage">
                     {% for n in [12,24,36,48,60] %}
-                        <option value="{{ n }}" {{ search.pageSize == n ? 'selected' }}>{{ n }}</option>
+                        <option value="{{ n }}" {{ search.perPage == n ? 'selected' : '' }}>{{ n }}</option>
                     {% endfor %}
                 </select>
 
@@ -51,6 +65,7 @@
                 <a class="movies-filters__btn movies-filters__btn--ghost" href="/movies?locale={{ locale }}">Reset</a>
             </div>
 
+            {# Filtres avancés (affichés seulement si au moins un filtre est actif) #}
             <details class="movies-filters__more"
                      {% if search.yearMin or search.yearMax or search.runtimeMin or search.runtimeMax or search.lang or search.country or (search.genreIds|length) %}open{% endif %}>
                 <summary class="movies-filters__summary">Filtres avancés</summary>
@@ -80,6 +95,8 @@
                         <div class="muted small">Pays</div>
                         <input class="movies-filters__input" type="text" name="country" value="{{ search.country ?? '' }}" placeholder="US, CA">
                     </div>
+
+                    {# Saisie temporaire des genres par identifiants (V1) #}
                     <div style="grid-column: 1 / -1;">
                         <div class="muted small">Genres (ids)</div>
                         <input class="movies-filters__input" type="text" name="genreIds" value="{{ search.genreIds|join(',') }}" placeholder="12,35,878">
@@ -89,9 +106,11 @@
             </details>
         </form>
 
+        {# Pagination supérieure #}
         {% include "partials/pagination.html.twig" with {
-            page: search.page,
-            pages: pages,
+            page: page,
+            perPage: perPage,
+            total: total,
             basePath: "/movies",
             query: {
                 locale: locale,
@@ -105,10 +124,11 @@
                 genreIds: (search.genreIds|length) ? (search.genreIds|join(',')) : null,
                 sort: search.sort,
                 dir: search.dir,
-                pageSize: search.pageSize
+                perPage: perPage
             }
         } %}
 
+        {# État vide si aucun résultat ne correspond à la recherche #}
         {% if movies is empty %}
             <div class="panel">
                 <div class="muted">Aucun film trouvé.</div>
@@ -134,9 +154,11 @@
             </div>
         {% endif %}
 
+        {# Pagination inférieure #}
         {% include "partials/pagination.html.twig" with {
-            page: search.page,
-            pages: pages,
+            page: page,
+            perPage: perPage,
+            total: total,
             basePath: "/movies",
             query: {
                 locale: locale,
@@ -150,7 +172,7 @@
                 genreIds: (search.genreIds|length) ? (search.genreIds|join(',')) : null,
                 sort: search.sort,
                 dir: search.dir,
-                pageSize: search.pageSize
+                perPage: perPage
             }
         } %}
     </div>

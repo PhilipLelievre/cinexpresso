@@ -1,30 +1,48 @@
+{# Paramètres de requête existants (filtres, tri, etc.) #}
 {% set q = query|default({}) %}
 
-{% macro qs(params) %}
-    {# build query string without null/empty #}
-    {% set out = [] %}
-    {% for k,v in params %}
-        {% if v is not null and v is not same as('') %}
-            {% set out = out|merge([k ~ '=' ~ v|url_encode]) %}
-        {% endif %}
-    {% endfor %}
-    {{ out|join('&') }}
-{% endmacro %}
+{# Nombre total de pages (arrondi au supérieur) #}
+{% set pages = (total / perPage)|round(0, 'ceil') %}
 
-{% import _self as u %}
+{# Index du premier et du dernier résultat affiché sur la page #}
+{% set from = ((page - 1) * perPage) + 1 %}
+{% set to = min(page * perPage, total) %}
 
-{% if pages > 1 %}
-    <nav class="pagination" aria-label="Pagination">
-        <a class="pagination__btn {{ page <= 1 ? 'is-disabled' : '' }}"
-           href="{{ page <= 1 ? '#' : (basePath ~ '?' ~ u.qs(q|merge({page: page-1}))) }}"
-           aria-disabled="{{ page <= 1 ? 'true' : 'false' }}">←</a>
+{# Indicateurs de navigation précédente / suivante #}
+{% set hasPrev = page > 1 %}
+{% set hasNext = page < pages %}
 
-        <div class="pagination__meta">
-            Page <strong>{{ page }}</strong> / {{ pages }}
+{# Affiche la pagination si plusieurs pages existent #}
+{% if total > perPage %}
+    <nav class="pagination panel" aria-label="Pagination"
+         style="display:flex; justify-content:space-between; align-items:center;">
+
+        {# Texte résumé des résultats affichés #}
+        <div class="muted">
+            {{ from }}–{{ to }} sur {{ total }} · Page {{ page }}
         </div>
 
-        <a class="pagination__btn {{ page >= pages ? 'is-disabled' : '' }}"
-           href="{{ page >= pages ? '#' : (basePath ~ '?' ~ u.qs(q|merge({page: page+1}))) }}"
-           aria-disabled="{{ page >= pages ? 'true' : 'false' }}">→</a>
+        <div style="display:flex; gap:10px;">
+
+            {# Bouton page précédente #}
+            {% if hasPrev %}
+                <a class="btn"
+                   href="{{ path_with_query(basePath, q|merge({ page: page - 1 })) }}">
+                    ← Précédent
+                </a>
+            {% else %}
+                <span class="btn disabled">← Précédent</span>
+            {% endif %}
+
+            {# Bouton page suivante #}
+            {% if hasNext %}
+                <a class="btn"
+                   href="{{ path_with_query(basePath, q|merge({ page: page + 1 })) }}">
+                    Suivant →
+                </a>
+            {% else %}
+                <span class="btn disabled">Suivant →</span>
+            {% endif %}
+        </div>
     </nav>
 {% endif %}

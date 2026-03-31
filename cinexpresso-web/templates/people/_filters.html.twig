@@ -1,54 +1,66 @@
+{# Formulaire de filtres pour la page People #}
 <form method="get" action="/people" class="people-filters panel">
+
+    {# Locale courante conservée dans les paramètres #}
     <input type="hidden" name="locale" value="{{ locale }}">
+
+    {# Réinitialise la pagination lors d'une nouvelle recherche #}
     <input type="hidden" name="page" value="1">
 
     <div class="people-filters__top" style="display:flex; gap:12px; flex-wrap:wrap; align-items:end;">
+
+        {# Recherche par nom de personne #}
         <div style="flex:1; min-width:240px;">
             <label class="label">Nom</label>
-            <input class="input" type="text" name="q" value="{{ filters.q }}" placeholder="ex: Denis Villeneuve">
+            <input class="input" type="text" name="q" value="{{ search.q }}" placeholder="ex: Denis Villeneuve">
         </div>
 
+        {# Filtre par rôle principal #}
         <div style="min-width:190px;">
             <label class="label">Rôle</label>
             <select class="select" name="role">
-                <option value="" {{ filters.role is null ? 'selected' : '' }}>Tous</option>
-                <option value="actor" {{ filters.role == 'actor' ? 'selected' : '' }}>Actor</option>
-                <option value="director" {{ filters.role == 'director' ? 'selected' : '' }}>Director</option>
-                <option value="writer" {{ filters.role == 'writer' ? 'selected' : '' }}>Writer</option>
-                <option value="composer" {{ filters.role == 'composer' ? 'selected' : '' }}>Composer</option>
-                <option value="crew" {{ filters.role == 'crew' ? 'selected' : '' }}>Crew</option>
+                <option value="" {{ search.role is null ? 'selected' : '' }}>Tous</option>
+                <option value="actor" {{ search.role == 'actor' ? 'selected' : '' }}>Actor</option>
+                <option value="director" {{ search.role == 'director' ? 'selected' : '' }}>Director</option>
+                <option value="writer" {{ search.role == 'writer' ? 'selected' : '' }}>Writer</option>
+                <option value="composer" {{ search.role == 'composer' ? 'selected' : '' }}>Composer</option>
+                <option value="crew" {{ search.role == 'crew' ? 'selected' : '' }}>Crew</option>
             </select>
         </div>
 
+        {# Champ de tri des résultats #}
         <div style="min-width:190px;">
             <label class="label">Tri</label>
             <select class="select" name="sort">
-                <option value="name" {{ filters.sort == 'name' ? 'selected' : '' }}>Nom</option>
-                <option value="movies" {{ filters.sort == 'movies' ? 'selected' : '' }}>Nb de films</option>
-                <option value="popularity" {{ filters.sort == 'popularity' ? 'selected' : '' }}>Popularité (plus tard)</option>
+                <option value="name" {{ search.sort == 'name' ? 'selected' : '' }}>Nom</option>
+                <option value="movies" {{ search.sort == 'movies' ? 'selected' : '' }}>Nb de films</option>
+                <option value="popularity" {{ search.sort == 'popularity' ? 'selected' : '' }}>Popularité (plus tard)</option>
             </select>
         </div>
 
+        {# Direction du tri (ascendant / descendant) #}
         <div style="min-width:140px;">
             <label class="label">Direction</label>
             <select class="select" name="dir">
-                <option value="asc" {{ filters.dir == 'asc' ? 'selected' : '' }}>Asc</option>
-                <option value="desc" {{ filters.dir == 'desc' ? 'selected' : '' }}>Desc</option>
+                <option value="asc" {{ search.dir == 'asc' ? 'selected' : '' }}>Asc</option>
+                <option value="desc" {{ search.dir == 'desc' ? 'selected' : '' }}>Desc</option>
             </select>
         </div>
 
+        {# Nombre de résultats affichés par page #}
         <div style="min-width:140px;">
             <label class="label">Par page</label>
             <select class="select" name="perPage">
                 {% for n in [24, 36, 48, 72, 96] %}
-                    <option value="{{ n }}" {{ filters.perPage == n ? 'selected' : '' }}>{{ n }}</option>
+                    <option value="{{ n }}" {{ search.perPage == n ? 'selected' : '' }}>{{ n }}</option>
                 {% endfor %}
             </select>
         </div>
 
+        {# Actions du formulaire : appliquer les filtres ou réinitialiser #}
         <div style="display:flex; gap:10px;">
             <button class="btn" type="submit">Appliquer</button>
-            <a class="btn ghost" href="{{ path_with_query('/people', { locale: locale, perPage: filters.perPage }) }}">Reset</a>
+            <a class="btn ghost" href="{{ path_with_query('/people', { locale: locale, perPage: search.perPage }) }}">Reset</a>
         </div>
     </div>
 </form>

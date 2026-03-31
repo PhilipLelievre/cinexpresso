@@ -1,6 +1,6 @@
 <svg viewBox="0 0 200 300" xmlns="http://www.w3.org/2000/svg">
   <rect width="200" height="300" rx="16" fill="#141a22"></rect>
-  <circle cx="100" cy="90" r="36" fill="#2a3342"></circle>
-  <path d="M40 240c0-36 120-36 120 0" fill="#2a3342"></path>
-  <text x="100" y="170" text-anchor="middle" fill="#6b7280" font-size="72" font-family="system-ui">?</text>
+  <circle cx="100" cy="100" r="50" fill="#2a3342"></circle>
+  <path d="M40 240c0-130 130-100 130 5" fill="#2a3342"></path>
+  <text x="100" y="130" text-anchor="middle" fill="#6b7280" font-size="72" font-family="system-ui">?</text>
 </svg>

@@ -8,15 +8,47 @@ use Cinexpresso\Web\Tmdb\TmdbImage;
 use Cinexpresso\Web\Http\MovieSearch;
 use PDO;
 
+/**
+ * MovieRepository : Repository responsable de l'accès aux données des films.
+ *
+ * Cette classe encapsule toutes les requêtes SQL nécessaires pour récupérer et rechercher
+ * des films dans la base de données Cinexpresso.
+ *
+ * Responsabilités principales :
+ * - récupération d'une page détaillée de film
+ * - recherche paginée de films
+ * - comptage des résultats pour pagination
+ *
+ * Elle agit comme couche d'accès aux données entre la logique applicative (controllers / search objects)
+ * et la bd MariaDB.
+ */
 final class MovieRepository
 {
     private PDO $pdo;
 
+    /**
+     * Initialise le repository avec la connexion PDO partagée.
+     * La connexion est fournie par la classe Database afin de centraliser la configuration et
+     * éviter de recréer plusieurs connexions.
+     */
     public function __construct()
     {
         $this->pdo = Database::pdo();
     }
 
+    /**
+     * Récupère toutes les données nécessaires pour afficher la page d'un film.
+     *
+     * Cette méthode agrège plusieurs informations liées au film :
+     * - données principales du film
+     * - traduction de la carte film (avec fallback)
+     * - genres
+     * - langues audio
+     * - pays de production
+     * - casting principal
+     * - équipe technique
+     * - studios de production
+     */
     public function getMoviePage(int $movieId, string $locale): ?array
     {
         // 1) Movie + meilleure card (locale fallback) + card originale
@@ -112,7 +144,7 @@ SQL;
             ['movie_id' => $movieId]
         );
         foreach ($cast as &$p) {
-            $p['profile_url'] = TmdbImage::profile($p['profile_path'], 'w185');
+            $p['profile_url'] = TmdbImage::profile($p['profile_path'], 'original');
         }
         unset($p);
 
@@ -181,6 +213,13 @@ SQL;
         ];
     }
 
+    /**
+     * Applique une stratégie de fallback pour la movie card.
+     *
+     * Ordre de priorité :
+     * 1. Traduction originale du film
+     * 2. Première traduction disponible
+     */
     private function hydrateFallbackCard(array $row, int $movieId): array
     {
         // 1) Original si elle existe déjà dans $row
@@ -213,6 +252,11 @@ SQL;
         return $row;
     }
 
+    /**
+     * Helper interne simplifiant l'exécution d'une requête SELECT.
+     *
+     * Prépare la requête, injecte les paramètres et retourne les résultats sous forme de tableau associatif.
+     */
     private function fetchAll(string $sql, array $params): array
     {
         $st = $this->pdo->prepare($sql);
@@ -221,6 +265,10 @@ SQL;
     }
 
     /**
+     * Exécute une recherche paginée de films selon les critères fournis.
+     * La logique de construction SQL est déléguée à buildSearchSql().
+     * Les résultats sont ensuite enrichis avec les URLs d'images TMDB.
+     *
      * @return array<int, array<string,mixed>>
      */
     public function search(MovieSearch $s, string $locale): array
@@ -247,6 +295,9 @@ SQL;
         return $rows;
     }
 
+    /**
+     * Retourne le nombre total de films correspondant aux critères de recherche (utilisé pour la pagination).
+     */
     public function count(MovieSearch $s, string $locale): int
     {
         [$sql, $params] = $this->buildCountSql($s, $locale);
@@ -262,6 +313,20 @@ SQL;
     }
 
     /**
+     * Construit dynamiquement la requête SQL de recherche.
+     *
+     * Cette méthode applique les filtres suivants :
+     * - texte (titre)
+     * - année de sortie
+     * - durée
+     * - pays
+     * - langue audio principale
+     * - genres
+     *
+     * Elle applique également :
+     * - le tri
+     * - la pagination (LIMIT / OFFSET)
+     *
      * @return array{0:string,1:array<string,int|string>}
      */
     private function buildSearchSql(MovieSearch $s, string $locale, bool $withLimit): array
@@ -377,7 +442,7 @@ FROM Movies m
 
         if ($withLimit) {
             $sql .= "LIMIT :limit OFFSET :offset\n";
-            $params['limit'] = $s->pageSize;
+            $params['limit'] = $s->perPage;
             $params['offset'] = $s->offset();
         }
 
@@ -385,6 +450,10 @@ FROM Movies m
     }
 
     /**
+     * Construit la requête SQL de comptage des résultats.
+     * Cette méthode réutilise la requête de recherche puis la transforme pour retourner uniquement
+     * le nombre total de films correspondants.
+     *
      * @return array{0:string,1:array<string,int|string>}
      */
     private function buildCountSql(MovieSearch $s, string $locale): array

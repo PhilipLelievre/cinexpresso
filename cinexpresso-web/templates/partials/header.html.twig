@@ -1,18 +1,30 @@
+{# ------------------------------------------------------------
+   Header (en-tête) principal du site
+   Contient : logo, navigation principale, recherche globale et bouton de bascule du thème (dark / light)
+------------------------------------------------------------- #}
 <header class="site-header">
     <div class="container header-inner">
+
+        {# Logo - redirige vers la page d'accueil #}
         <a class="brand" href="/">
             <span class="brand-mark" aria-hidden="true">◎</span>
             <span class="brand-text">Cinexpresso</span>
         </a>
 
+        {# Navigation principale du site #}
         <nav class="nav" aria-label="Navigation principale">
             <a class="nav-link" href="/movies">Films</a>
             <a class="nav-link" href="/people">Personnes</a>
             <a class="nav-link" href="/genres">Genres</a>
         </nav>
 
+        {# Barre de recherche globale redirigeant vers la page des films #}
         <form class="search" action="/movies" method="get" role="search">
+
+            {# Locale actuelle conservée dans la recherche #}
             <input type="hidden" name="locale" value="{{ locale|default('en-US') }}">
+
+            {# Champ texte de recherche #}
             <input
                     class="search-input"
                     name="q"
@@ -24,6 +36,7 @@
             <button class="search-btn" type="submit" aria-label="Rechercher">↵</button>
         </form>
 
+        {# Bouton permettant de basculer le thème clair / sombre #}
         <button class="icon-btn" type="button" data-theme-toggle aria-label="Basculer le thème">
             <span class="icon-btn-dot" aria-hidden="true"></span>
             <span class="sr-only">Toggle thème</span>

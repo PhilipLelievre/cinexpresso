@@ -17,6 +17,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 // Usage (exemple) :
 // mvn exec:java -Dexec.mainClass="ca.cinexpresso.importer.cli.ImportAllPeopleDetailsParallel" -Dexec.args="40 250 0 en-US"
 
+// TODO : Déplacer la logique métier vers un service.
+
 public class ImportAllPeopleDetailsParallel {
 
     public static void main(String[] args) throws Exception {

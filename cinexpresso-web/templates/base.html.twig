@@ -1,3 +1,4 @@
+{# Layout principal du site Cinexpresso #}
 <!doctype html>
 <html lang="fr" data-theme="dark">
 <head>
@@ -6,18 +7,25 @@
     <title>{% block title %}Cinexpresso{% endblock %}</title>
 
     <link rel="stylesheet" href="/assets/css/app.css">
+
+    {# Script de gestion du thème (dark / light) #}
     <script defer src="/assets/js/theme.js"></script>
 </head>
 
 <body>
+
+{# Header global du site (navigation principale) #}
 {% include 'partials/header.html.twig' %}
 
+{# Contenu principal injecté par les templates enfants #}
 <main class="container">
     {% block body %}{% endblock %}
 </main>
 
+{# Footer #}
 <footer class="footer container">
     <div class="muted">Cinexpresso · local</div>
 </footer>
+
 </body>
 </html>

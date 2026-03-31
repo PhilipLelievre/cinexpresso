@@ -5,11 +5,9 @@ import ca.cinexpresso.importer.db.Database;
 import ca.cinexpresso.importer.models.Movie;
 import ca.cinexpresso.importer.models.MovieRef;
 import ca.cinexpresso.importer.tmdb.TmdbMovieDto;
-import ca.cinexpresso.importer.tmdb.dto.TmdbCollectionDto;
 
 import java.math.BigDecimal;
 import java.sql.*;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -311,8 +309,8 @@ public class MovieRepository {
             if (collectionId != null) ps.setInt(11, collectionId);
             else ps.setNull(11, Types.INTEGER);
 
-            // imdb_id
-            ps.setString(12, dto.getImdbId());
+            // imdb_id          
+            ps.setString(12, emptyToNull(dto.getImdbId()));
 
             // WHERE
             ps.setInt(13, movieId);
@@ -381,6 +379,10 @@ public class MovieRepository {
         }
 
         return bestTrailer != null ? bestTrailer : bestTeaser;
+    }
+    
+    private static String emptyToNull(String s) {
+        return (s == null || s.isBlank()) ? null : s;
     }
 
 }

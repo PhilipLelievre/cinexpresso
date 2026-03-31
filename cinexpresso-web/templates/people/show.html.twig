@@ -2,11 +2,12 @@
 
 {% block title %}{{ person.name }} · Cinexpresso{% endblock %}
 
+{# Page détail d'une personne #}
 {% block body %}
     <section class="person-page">
         <div class="person-layout">
 
-            {# LEFT #}
+            {# Colonne gauche : photo et informations principales #}
             <aside class="panel person-left">
                 <div class="person-photo">
                     <img
@@ -16,6 +17,7 @@
                     >
                 </div>
 
+                {# Âge actuel si la personne est vivante #}
                 <dl class="facts">
                     {% if not person.deathday %}
                         <div class="fact">
@@ -33,7 +35,7 @@
                         </div>
                     {% endif %}
 
-
+                    {# Date et lieu de naissance #}
                     <div class="fact">
                         <dt>Born</dt>
                         <dd>
@@ -47,6 +49,7 @@
                         </dd>
                     </div>
 
+                    {# Date de décès et âge au décès #}
                     {% if person.deathday %}
                         <div class="fact">
                             <dt>Died</dt>
@@ -64,12 +67,13 @@
                         </div>
                     {% endif %}
 
-
+                    {# Département principal connu sur Tmdb #}
                     <div class="fact">
                         <dt>Known for</dt>
                         <dd>{{ person.known_for_department ?? '—' }}</dd>
                     </div>
 
+                    {# Site officiel si disponible #}
                     <div class="fact">
                         <dt>Home Page</dt>
                         <dd>
@@ -83,6 +87,7 @@
                         </dd>
                     </div>
 
+                    {# Alias / autres noms connus #}
                     <div class="fact">
                         <dt>Also known as</dt>
                         <dd>
@@ -96,21 +101,23 @@
                 </dl>
             </aside>
 
-            {# RIGHT #}
+            {# Colonne droite : bio et filmographie #}
             <section class="panel person-right">
                 <h1 class="h1">{{ person.name }}</h1>
 
+                {# Nom original si différent #}
                 {% if person.original_name and person.original_name != person.name %}
                     <div class="muted">
                         {{ person.original_name }}
                     </div>
                 {% endif %}
 
-
+                {# Biographie #}
                 <div class="person-bio">
                     {{ person.biography ?? '—' }}
                 </div>
 
+                {# Filmographie regroupée par rôle #}
                 <section class="person-filmography">
                     <h2 class="h2">Movies</h2>
 
@@ -119,14 +126,20 @@
                     {% else %}
                         {% for job, movies in movies_by_job %}
                             <div class="filmography-job">
+
+                                {# Intitulé du rôle (Actor, Director, etc.) #}
                                 <h3 class="h3">{{ job }}</h3>
 
                                 {% if movies is empty %}
                                     <div class="muted">—</div>
                                 {% else %}
+
+                                    {# Grille de films pour ce rôle #}
                                     <div class="grid movie-capsules" style="margin-top:12px;">
                                         {% for m in movies %}
                                             <a class="card card--capsule" href="/movies/{{ m.movie_id }}?locale={{ locale }}">
+
+                                                {# Poster du film #}
                                                 {% if m.poster_url %}
                                                     <img class="poster poster--capsule" src="{{ m.poster_url }}" alt="{{ m.title }}">
                                                 {% else %}
@@ -135,6 +148,8 @@
 
                                                 <div class="card-body card-body--capsule">
                                                     <div class="card-title card-title--capsule">{{ m.title }}</div>
+
+                                                    {# Année de sortie du film #}
                                                     <div class="muted small small--capsule">
                                                         {% if m.release_date %}{{ m.release_date|date('Y') }}{% else %}—{% endif %}
                                                     </div>

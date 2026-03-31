@@ -1,5 +1,10 @@
+{# Carte d'une personne dans la grille des résultats #}
 <a href="/people/{{ person.person_id }}" class="card person-card">
+
+    {# Chemin de l'image TMDb (utilisé si profile_path existe) #}
     {% set img = tmdb_profile(person.profile_path) %}
+
+    {# Photo de profil ou placeholder si l'image TMDb est absente #}
     <img
             src="{{ person.profile_path
             ? tmdb_profile(person.profile_path, 185)
@@ -10,23 +15,33 @@
             loading="lazy"
     />
 
-
-
     <div class="card-body">
+
+        {# Nom de la personne #}
         <div class="h3">{{ person.name }}</div>
 
+        {# Métier principal + nombre de films dans la base #}
         <div class="muted">
             {{ person.known_for }}
             · {{ person.movie_count }} film{{ person.movie_count > 1 ? 's' : '' }}
         </div>
 
+        {# Liste des films principaux associés à la personne #}
         {% if person.top_movies is not empty %}
             <div class="chips">
+
+                {# Nombre total de films (fallback si top_movies_total absent) #}
                 {% set total = person.top_movies_total ?? (person.top_movies|length) %}
+
+                {# Nombre de films non affichés dans les chips #}
                 {% set extra = total - (person.top_movies|length) %}
+
+                {# Chips des films principaux #}
                 {% for m in person.top_movies %}
                     <span class="chip">{{ m.title }}</span>
                 {% endfor %}
+
+                {# Chip "+X" si d'autres films existent #}
                 {% if extra > 0 %}
                     <span class="chip">+{{ extra }}</span>
                 {% endif %}

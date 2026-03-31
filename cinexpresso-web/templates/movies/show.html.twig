@@ -1,11 +1,13 @@
 {% extends "base.html.twig" %}
 
+{# Raccourcis vers les blocs de données principaux du film #}
 {% set card = movie.card ?? null %}
 {% set core = movie.movie ?? null %}
 
 {% block title %}{{ title ?? (card.title ?? 'Movie') }} · Cinexpresso{% endblock %}
 
 {% block body %}
+    {# Cas où le film n'existe pas #}
     {% if movie is null %}
         <section class="stack">
             <h1 class="h1">{{ title ?? 'Film introuvable' }}</h1>
@@ -17,8 +19,10 @@
         {# ====== PAGE 1 / COVER : 2 SECTEURS ====== #}
         <section class="cover2">
 
-            {# --- Secteur gauche (vert) : fiche / jaquette --- #}
+            {# --- Secteur gauche (vert) : fiche technique / jaquette --- #}
             <aside class="cover2-left panel">
+
+                {# Affiche du film ou bloc vide si absente #}
                 <div class="left-poster">
                     {% if core.poster_url %}
                         <img src="{{ core.poster_url }}" alt="Affiche — {{ card.title }}">
@@ -28,6 +32,7 @@
                 </div>
 
                 <dl class="facts">
+                    {# Réalisateur(s) du film #}
                     <div class="fact">
                         <dt>Directed by</dt>
                         <dd>
@@ -46,6 +51,7 @@
                         </dd>
                     </div>
 
+                    {# Genres associés au film #}
                     <div class="fact">
                         <dt>Genres</dt>
                         <dd class="fact-tags">
@@ -55,11 +61,13 @@
                         </dd>
                     </div>
 
+                    {# Durée du film en minutes #}
                     <div class="fact">
                         <dt>Duration</dt>
                         <dd>{{ core.runtime ?? '—' }}{% if core.runtime %} mins{% endif %}</dd>
                     </div>
 
+                    {# Studios / compagnies de production #}
                     <div class="fact">
                         <dt>Studios</dt>
                         <dd>
@@ -75,9 +83,9 @@
                         </dd>
                     </div>
 
-
                     <hr class="rule">
 
+                    {# Langues audio du film #}
                     <div class="fact">
                         <dt>Languages</dt>
                         <dd class="stack-mini">
@@ -87,6 +95,7 @@
                         </dd>
                     </div>
 
+                    {# Pays associés au film #}
                     <div class="fact">
                         <dt>Countries</dt>
                         <dd class="stack-mini">
@@ -100,24 +109,28 @@
 
             {# --- Secteur droite (rouge) : cover éditorial --- #}
             <section class="cover2-right panel">
+
+                {# Backdrop du film si disponible #}
                 {% if core.backdrop_url %}
                     <div class="cover-media">
                         <img class="cover-image" src="{{ core.backdrop_url }}" alt="">
                     </div>
                 {% endif %}
 
-
-
+                {# En-tête éditorial : titre, année, tagline, résumé #}
                 <header class="cover-header">
                     <h1 class="cover-title">{{ card.title }}</h1>
 
+                    {# Année extraite de la date de sortie #}
                     {% set year = core.release_date ? core.release_date|slice(0,4) : null %}
                     {% if year %}<div class="cover-year">{{ year }}</div>{% endif %}
 
+                    {# Tagline si présente #}
                     {% if card.tagline %}
                         <div class="cover-tagline">“{{ card.tagline }}”</div>
                     {% endif %}
 
+                    {# Résumé du film #}
                     <p class="cover-overview">
                         {{ card.overview ?: 'Aucun résumé pour le moment.' }}
                     </p>
@@ -137,7 +150,7 @@
                     <div class="swap-panel swap-panel-cast" role="tabpanel">
                         {% set cast = movie.cast ?? [] %}
 
-                        {# Top 4 cartes #}
+                        {# Top 4 du cast en cartes visuelles #}
                         <div class="cast-cards">
                             {% for p in cast|slice(0, 4) %}
                                 <a class="cast-card" href="/people/{{ p.person_id }}">
@@ -157,7 +170,7 @@
                             {% endfor %}
                         </div>
 
-                        {# Bulles pour tout le reste (incluant ceux du top 4 si tu veux, mais ici: seulement le reste) #}
+                        {# Bulles du cast pour tout le reste #}
                         <div class="cast-pills">
                             {% for cast in movie.cast %}
                                 {% if cast.cast_order >= 4 %}
@@ -194,10 +207,7 @@
         </section>
 
     {% endif %}
-    {# DEBUG TEMP
-    <pre style="white-space:pre-wrap; color: var(--muted); border:1px solid var(--line); padding:12px; border-radius:12px;">
-        {{ dump(movie) }}
-    </pre>
-    #}
+
+    {# Navigation entre les sections du film #}
     {% include 'partials/movie_pager.html.twig' with { movieId: movie.movie.movie_id, active: 'cover' } %}
 {% endblock %}
